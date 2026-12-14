@@ -41,7 +41,7 @@
   let previewUrl='';
   function showSelectedAudio(file){
     if(!file)return;
-    const allowed=file.type.startsWith('audio/')||/\\.(mp3|wav|m4a|ogg|aac|webm|flac)$/i.test(file.name);
+    const allowed=file.type.startsWith('audio/')||/\.(mp3|wav|m4a|ogg|aac|webm|flac)$/i.test(file.name);
     if(!allowed){const status=byId('asrStatus');if(status)status.textContent='File không phải định dạng âm thanh hỗ trợ.';return;}
     window.__automotionSelectedAudio=file;
     const info=byId('audioInfo'),name=byId('audioName'),duration=byId('audioDuration'),label=byId('audioLabel'),player=byId('audioPlayer'),status=byId('asrStatus');
