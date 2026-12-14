@@ -32,3 +32,8 @@ Edge Function `automotion-storyboard` dùng model `gemini-3.8-flash`, chỉ cho 
 Whisper hiện dùng WebGPU + fp16 khi trình duyệt hỗ trợ; nếu khởi tạo WebGPU thất bại sẽ chuyển sang WASM + q8. Âm thanh được chia thành các đoạn 24 giây và cập nhật transcript từng phần. Hiệu năng thực tế phụ thuộc GPU, trình duyệt và dung lượng file.
 
 **Lưu ý:** quyền dùng Gemini API Free Tier phụ thuộc trạng thái dự án/tài khoản Google và hạn mức hiện hành; tạo API key không đồng nghĩa chắc chắn có quota miễn phí.
+
+
+## AI API Manager — Free-First Smart Rotation
+
+Mở `ai-manager.html` từ website để quản lý nhiều nhà cung cấp và API Key. Xem [AI_API_MANAGER_SETUP.md](./AI_API_MANAGER_SETUP.md) để cấu hình hai Supabase secrets bắt buộc, provider adapters, quota và chính sách không tự gọi API trả phí.
