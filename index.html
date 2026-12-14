@@ -38,6 +38,7 @@
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 env.allowLocalModels = false; env.useBrowserCache = true;
+const $=id=>document.getElementById(id);
 const supabase = createClient('https://tcdvwbqvtjfyskehhllm.supabase.co','sb_publishable_rNEnq0LtF2A4XUTiORjTAQ_D4lc_sNr',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const getGeminiKey=()=>localStorage.getItem('automotion_gemini_api_key')||'';
 function saveGeminiKey(){const key=$('geminiKey').value.trim();if(key)localStorage.setItem('automotion_gemini_api_key',key);else localStorage.removeItem('automotion_gemini_api_key');$('geminiKeyStatus').textContent=key?'Đã lưu API key trên thiết bị này.':'Đã xóa API key đã lưu.';toast(key?'Đã lưu API key.':'Đã xóa API key.')}
@@ -45,7 +46,7 @@ $('geminiKey').value=getGeminiKey();
 $('saveGeminiKey').onclick=saveGeminiKey;
 $('toggleGeminiKey').onclick=()=>{$('geminiKey').type=$('geminiKey').type==='password'?'text':'password';$('toggleGeminiKey').textContent=$('geminiKey').type==='password'?'Hiện':'Ẩn'};
 $('testGeminiKey').onclick=async()=>{saveGeminiKey();const key=getGeminiKey();if(!key){$('geminiKeyStatus').textContent='Chưa có API key.';return}const b=$('testGeminiKey');b.disabled=true;b.textContent='Đang kiểm tra…';try{const {data,error}=await supabase.functions.invoke('automotion-storyboard',{body:{apiKey:key,transcript:'Đây là đoạn thử nghiệm kết nối Gemini API. Hệ thống cần tạo một storyboard ngắn về chủ đề này.',theme:'knowledge',sceneLength:5,duration:5,timestamped:false}});if(error||!data?.scenes?.length)throw new Error(data?.error||error?.message||'API chưa phản hồi hợp lệ.');$('geminiKeyStatus').textContent='Kết nối Gemini thành công. Đã nhận phản hồi AI.';toast('Gemini API hoạt động.')}catch(e){$('geminiKeyStatus').textContent='Lỗi: '+e.message;toast(e.message)}finally{b.disabled=false;b.textContent='Kiểm tra kết nối'}};
-const $=id=>document.getElementById(id); const S={file:null,url:null,duration:0,asr:null,scenes:[],theme:'news',themeTouched:false,logo:null,raf:{},finalRaf:0,exporting:false,audioCtx:null,audioSource:null,audioDest:null};
+const S={file:null,url:null,duration:0,asr:null,scenes:[],theme:'news',themeTouched:false,logo:null,raf:{},finalRaf:0,exporting:false,audioCtx:null,audioSource:null,audioDest:null};
 const themes={news:{bg1:'#3b0a14',bg2:'#10060b',accent:'#facc15',text:'#fff',muted:'#fecdd3',grid:'rgba(255,210,210,.09)'},knowledge:{bg1:'#082632',bg2:'#030b12',accent:'#22d3ee',text:'#f8fafc',muted:'#a5f3fc',grid:'rgba(34,211,238,.13)'},cinema:{bg1:'#171923',bg2:'#08090e',accent:'#c4b5fd',text:'#fff',muted:'#ddd6fe',grid:'rgba(196,181,253,.10)'}};
 const gfx=[['timeline_axis','Trục thời gian và thẻ mốc'],['big_counter','Số liệu lớn và bộ đếm động'],['chart_pause','Biểu đồ tăng trưởng chuyển động'],['focus_circle','Vòng khoanh, mũi tên và vùng tập trung'],['warning_stamp','Dấu cảnh báo và thẻ kiểm chứng'],['question_orbit','Dấu hỏi và quét manh mối'],['bullet_steps','Danh sách bước bật tuần tự'],['vs_compare','Đối chiếu hai vế'],['route_pin','Bản đồ hành trình và ghim vị trí']];
 const fmt=n=>{n=Math.max(0,Number(n)||0);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`};
