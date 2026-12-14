@@ -17,3 +17,4 @@ Workflow tại `.github/workflows/pages.yml`. Nếu chưa tự chạy, vào Sett
 
 ## Giới hạn hiện tại
 Storyboard hiện tạo bằng luật và từ khóa, chưa phải AI tạo kịch bản ngữ nghĩa qua backend. Xuất video hiện là WebM, chưa có MP4. Cần kiểm thử thực tế trên thiết bị và trình duyệt đích trước khi coi là bản phát hành ổn định.
+
