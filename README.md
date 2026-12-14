@@ -3,7 +3,7 @@
 Trình dựng video tự động định dạng dọc 9:16, chạy trực tiếp trên trình duyệt.
 
 ## Tính năng
-- Nhập audio và nhận dạng lời nói cục bộ bằng Whisper Tiny qua Transformers.js.
+- Nhận dạng âm thanh qua Groq Whisper Large v3 Turbo trên máy chủ, không tải model về điện thoại; chia đoạn 60 giây và xử lý song song tối đa 3 đoạn.
 - Chỉnh sửa transcript có mốc thời gian.
 - Tạo storyboard ngữ nghĩa qua AI API Manager; đổi phương án riêng từng cảnh và duyệt từng cảnh.
 - Xem trước chuyển động Canvas, thêm ảnh/video cho từng cảnh.
@@ -30,3 +30,8 @@ Mở `ai-manager.html` từ website để quản lý nhiều nhà cung cấp và
 Whisper hiện dùng WebGPU + fp16 khi trình duyệt hỗ trợ; nếu khởi tạo WebGPU thất bại sẽ chuyển sang WASM + q8. Âm thanh được chia thành các đoạn 24 giây và cập nhật transcript từng phần. Hiệu năng thực tế phụ thuộc GPU, trình duyệt và dung lượng file.
 
 **Lưu ý:** quyền dùng Gemini API Free Tier phụ thuộc trạng thái dự án/tài khoản Google và hạn mức hiện hành; tạo API key không đồng nghĩa chắc chắn có quota miễn phí.
+
+
+## Nhận dạng âm thanh tốc độ cao
+
+Whisper Tiny chạy cục bộ trên trình duyệt đã được thay bằng Groq Audio Transcriptions với model `whisper-large-v3-turbo`. Trình duyệt chuẩn hóa audio thành WAV mono 16 kHz, chia đoạn 60 giây và gửi tối đa 3 đoạn song song qua Edge Function `ai-manager`. Kết quả giữ timestamp từng đoạn để dùng cho storyboard. Cần thêm ít nhất một Groq API key trong AI Manager; hiện tại cơ sở dữ liệu AI Manager chưa có key Groq nào được bật. Không thể xác nhận tốc độ thực tế hoặc chạy thử end-to-end cho đến khi có key. Audio được gửi tới Groq để nhận dạng, thay vì xử lý hoàn toàn trên thiết bị.
