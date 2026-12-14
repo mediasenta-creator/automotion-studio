@@ -58,6 +58,10 @@ Sau khi thêm secrets, mở trang `ai-manager.html`, nhập `AI_MANAGER_ADMIN_TO
 
 ## Thêm key
 
+- Có thể nhập hàng loạt Gemini theo định dạng `email|API_KEY`; nhà cung cấp khác dùng định dạng `provider|label|account|project|model|tier|dailyLimit|priority|API_KEY|capabilities`.
+- Có thể nhập các Gemini key cũ đang nằm trong localStorage bằng nút chuyển dữ liệu trong trang quản trị. Việc nhập không tự xóa bản cũ trong trình duyệt.
+- Khi provider trả quota headers, router lưu số request/token còn lại và thời điểm reset; nếu provider không công bố, hệ thống ước tính từ giới hạn ngày do quản trị viên khai báo.
+
 - Mỗi Gemini key nên gắn đúng tài khoản Google và project độc lập.
 - Nhập model ID chính xác theo nhà cung cấp.
 - Chọn capability tương ứng.
