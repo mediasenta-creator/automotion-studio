@@ -34,6 +34,32 @@
 <section id="storyboardSection" class="hidden space-y-4"><div class="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4"><div><div class="text-[11px] uppercase tracking-[.2em] gold font-bold">02 · Storyboard editor</div><h2 class="text-2xl font-black">Storyboard <span id="sceneCount" class="gold">0</span> phân cảnh</h2><p id="diagnosis" class="text-xs muted mt-1"></p></div><div class="flex flex-wrap gap-2"><button id="previewAll" class="btn">▶ Xem cảnh đã duyệt</button><button id="approveRender" class="btn primary">Ghép các cảnh đã duyệt</button></div></div><div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div></section>
 <section id="exportSection" class="hidden panel rounded-3xl p-5 space-y-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="text-[11px] uppercase tracking-[.2em] text-emerald-300 font-bold">03 · Final render</div><h2 class="text-xl font-extrabold">Video hoàn chỉnh</h2><p class="text-xs muted">Âm thanh gốc + các phân cảnh đã duyệt + đồ họa chuyển động.</p></div><button id="exportBtn" class="btn success">⬇ Xuất & tải video WebM</button></div><div class="grid grid-cols-1 md:grid-cols-[minmax(0,320px)_1fr] gap-5"><div class="mx-auto w-full max-w-[280px]"><canvas id="finalCanvas" width="1080" height="1920" class="w-full rounded-2xl border border-white/10"></canvas></div><div class="space-y-3"><div id="finalTimeline" class="space-y-2 max-h-72 overflow-auto"></div><div class="progress"><i id="exportProgress"></i></div><div id="exportStatus" class="text-xs muted">Sẵn sàng xuất video.</div><a id="downloadLink" class="hidden btn success inline-block" download="automotion-video.webm">Tải video về máy</a><p class="text-[11px] muted">Bản web hiện xuất WebM để đảm bảo tương thích Chrome/Android. MP4 có thể bổ sung bằng bộ mã hóa FFmpeg phía máy chủ ở giai đoạn tiếp theo.</p></div></div></section>
 </main><div id="toast"></div>
+<script>
+/* Keep audio selection visible even if the module's remote Supabase import fails. */
+(function(){
+  const byId=id=>document.getElementById(id);
+  let previewUrl='';
+  function showSelectedAudio(file){
+    if(!file)return;
+    const allowed=file.type.startsWith('audio/')||/\\.(mp3|wav|m4a|ogg|aac|webm|flac)$/i.test(file.name);
+    if(!allowed){const status=byId('asrStatus');if(status)status.textContent='File không phải định dạng âm thanh hỗ trợ.';return;}
+    window.__automotionSelectedAudio=file;
+    const info=byId('audioInfo'),name=byId('audioName'),duration=byId('audioDuration'),label=byId('audioLabel'),player=byId('audioPlayer'),status=byId('asrStatus');
+    if(name)name.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB';
+    if(duration)duration.textContent='Đang đọc thời lượng…';
+    if(info)info.classList.remove('hidden');
+    if(label)label.textContent='Đã chọn: '+file.name;
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(file);
+    window.__automotionAudioPreviewUrl=previewUrl;
+    if(player){player.pause();player.src=previewUrl;player.preload='metadata';player.onloadedmetadata=()=>{if(duration)duration.textContent=Number.isFinite(player.duration)?Math.floor(player.duration/60).toString().padStart(2,'0')+':'+Math.floor(player.duration%60).toString().padStart(2,'0'):'Không rõ thời lượng';};player.onerror=()=>{if(duration)duration.textContent='Không xem trước được'};player.load();}
+    if(status)status.textContent='Đã nhận file: '+file.name+' · sẵn sàng gỡ băng.';
+  }
+  document.addEventListener('change',event=>{if(event.target&&event.target.id==='audioFile')showSelectedAudio(event.target.files&&event.target.files[0]);},true);
+  window.addEventListener('error',event=>{const status=byId('asrStatus');if(status&&event.message)status.textContent='Lỗi khởi động chức năng: '+event.message;});
+  window.addEventListener('unhandledrejection',event=>{const status=byId('asrStatus');if(status)status.textContent='Lỗi khởi động chức năng: '+(event.reason&&event.reason.message||event.reason||'Không rõ nguyên nhân');});
+})();
+</script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 // Removed stale Transformers.js configuration: env was never imported and stopped this module at startup.
