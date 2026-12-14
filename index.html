@@ -159,6 +159,7 @@ function drawSceneVisual(ctx,s,p,th,w,h){
   const iw=media.el.videoWidth||media.el.naturalWidth||media.el.width,ih=media.el.videoHeight||media.el.naturalHeight||media.el.height;if(iw&&ih){ctx.save();drawPill(ctx,mx-4,my-4,mw+8,mh+8,13,"#05070b",accent);ctx.beginPath();ctx.roundRect(mx,my,mw,mh,9);ctx.clip();const z=Math.max(mw/iw,mh/ih)*(1.02+Math.min(.08,p*.008)),sw=mw/z,sh=mh/z,sx=Math.max(0,(iw-sw)/2+Math.sin(p*.22)*sw*.025),sy=Math.max(0,(ih-sh)/2);ctx.drawImage(media.el,sx,sy,Math.min(sw,iw),Math.min(sh,ih),mx,my,mw,mh);ctx.restore();const scan=(p*120)%(mw+60)-30;ctx.save();ctx.globalAlpha=.4;ctx.fillStyle=accent;ctx.fillRect(mx+scan,my,4,mh);ctx.restore()}
  }
  if(labels.length){ctx.save();let lx=w*.12;ctx.font="700 14px system-ui";for(let i=0;i<labels.length;i++){const label=String(labels[i]).slice(0,21),lw=Math.min(w*.3,ctx.measureText(label).width+22);if(lx+lw>w*.9)break;drawPill(ctx,lx,y+h*.29+(i%2)*31,lw,25,8,i===0?accent:"#263246",null);ctx.fillStyle=i===0?"#111827":white;ctx.fillText(label,lx+9,y+h*.29+17+(i%2)*31);lx+=lw+7}ctx.restore()}
+ const beats=Array.isArray(s.motionBeats)?s.motionBeats.filter(Boolean):[];if(beats.length){const bi=Math.min(beats.length-1,Math.floor(p/Math.max(.65,(s.duration||4)/beats.length)));drawPill(ctx,w*.12,h*.275,w*.76,25,8,bi===0?accent:"#172536",accent);ctx.fillStyle=bi===0?"#111827":white;ctx.font="700 13px system-ui";ctx.fillText(("NHỊP "+(bi+1)+" · "+String(beats[bi])).slice(0,58),w*.12+10,h*.275+17)}
  // Continuous highlight plus the scene's own camera/element motion keep every frame alive.
  ctx.save();ctx.globalAlpha=.7;ctx.strokeStyle=accent;ctx.lineWidth=3;const sweep=w*.12+(p*95)%(w*.76);ctx.beginPath();ctx.moveTo(sweep,h*.295);ctx.lineTo(sweep+42,h*.295);ctx.stroke();ctx.restore();ctx.restore();
 }
@@ -168,7 +169,7 @@ function drawFrame(c,s,elapsed,globalT){
  ctx.save();ctx.globalAlpha=.28;ctx.strokeStyle=th.grid;ctx.lineWidth=1;const shift=(p*11)%86;for(let x=-86+shift;x<w+86;x+=86){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let j=0;j<12;j++){const x=(j*149+p*19)%w,y=(j*227+p*23)%h;ctx.globalAlpha=.08+.06*Math.sin(p+j);ctx.fillStyle=th.accent;ctx.beginPath();ctx.arc(x,y,2+(j%3),0,Math.PI*2);ctx.fill()}ctx.restore();
  drawSceneVisual(ctx,s,p,th,w,h);
  ctx.fillStyle=th.accent;ctx.font="800 23px system-ui";ctx.textAlign="left";ctx.fillText("AUTOMOTION  /  "+(s.chapter||"STORY"),65,150);if(S.logo){try{ctx.drawImage(S.logo,w-145,140,78,78)}catch{}}
- ctx.fillStyle=th.text;ctx.font="900 52px system-ui";ctx.textAlign="left";wrapText(ctx,s.title,65,h*.17,w-130,62,2);
+ ctx.save();ctx.globalAlpha=Math.min(1,p/.28);ctx.fillStyle=th.text;ctx.font="900 52px system-ui";ctx.textAlign="left";const titleY=h*.17+(p<.28?(1-p/.28)*12:0);wrapText(ctx,s.title,65,titleY,w-130,62,2);ctx.restore();
  ctx.fillStyle=th.muted;ctx.font="500 28px system-ui";wrapText(ctx,s.text,65,h*.625,w-130,38,3);
  ctx.font="700 21px system-ui";ctx.fillStyle=th.text;ctx.textAlign="right";ctx.fillText($("channel").value||"@CHANNEL",w-65,h*.79);
  ctx.fillStyle="#ffffff25";ctx.fillRect(65,h*.815,w-130,7);ctx.fillStyle=th.accent;ctx.fillRect(65,h*.815,(w-130)*Math.min(1,Math.max(0,(globalT-s.start)/(s.end-s.start))),7);
