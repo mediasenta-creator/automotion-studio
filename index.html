@@ -116,6 +116,7 @@ function sceneVisualType(s){
   ["architecture",/tòa nhà|công trình|nhà máy|cầu|hạ tầng|kiến trúc|building|factory/],
   ["network",/kết nối|liên lạc|mạng lưới|đường dây|truyền thông|internet|network|connection/],
   ["profile",/nhân vật|con người|chân dung|người dân|lãnh đạo|diễn viên|nghệ sĩ|person|portrait|profile/]
+ ];
  for(const [type,re] of semantic)if(re.test(raw))return type;
  const explicit=String(p.type||"").toLowerCase();
  const mapped={map:"map",chart:"chart",compare:"compare",process:"process",device:"device",timeline:"timeline",portrait:"profile",profile:"profile",architecture:"architecture",typography:"quote",editorial:"editorial",evidence:"press",network:"network",social:"social",stage:"stage",filmstrip:"filmstrip",press:"press"};
