@@ -99,12 +99,30 @@ async function searchCommonsForScene(s,excludeUrls=[]){const terms=Array.isArray
 function drawSceneLoop(i){cancelAnimationFrame(S.raf[i]);const c=$('sc'+i);if(!c)return;const sc=S.scenes[i];if(sc?.media?.type==='video')sc.media.el.play().catch(()=>{});const start=performance.now();const loop=now=>{const s=S.scenes[i];if(!s)return;drawFrame(c,s,(now-start)/1000,s.start+(now-start)/1000);S.raf[i]=requestAnimationFrame(loop)};S.raf[i]=requestAnimationFrame(loop)}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function sceneVisualType(s){
- const p=s.visualPlan||{},explicit=String(p.type||"").toLowerCase();
- const mapped={map:"map",chart:"chart",compare:"compare",process:"process",device:"device",timeline:"timeline",portrait:"profile",architecture:"architecture",typography:"quote"};
+ const p=s.visualPlan||{},raw=[p.subject,p.setting,p.kicker,s.visualKind,s.graphicType,s.visualConcept,s.visualPrompt,s.layout,s.title,s.text,s.narration].filter(Boolean).join(" ").toLowerCase();
+ // Classify by what the narration is actually showing before accepting a generic AI label.
+ const semantic=[
+  ["social",/dư luận|cộng đồng mạng|bình luận|tranh cãi|tranh luận|ý kiến trái chiều|phản ứng|ủng hộ|phản đối|netizen|social media|public reaction/],
+  ["quote",/phát ngôn|tuyên bố|chia sẻ rằng|nói rằng|lời xin lỗi|lời đáp|trả lời|statement|quote/],
+  ["timeline",/trước khi|sau khi|năm \d{4}|năm \d{2}|mối tình|hẹn hò|kết hôn|ly hôn|từng có|giai đoạn|chặng đường|diễn biến|timeline/],
+  ["press",/báo chí|truyền thông|bài báo|tiêu đề|đưa tin|thông tin lan truyền|tin tức|công bố|hồ sơ|tài liệu|bằng chứng|press|headline/],
+  ["stage",/sân khấu|biểu diễn|gameshow|chương trình truyền hình|trường quay|khán giả|tiết mục|hài kịch|show diễn|performance/],
+  ["filmstrip",/phim điện ảnh|bộ phim|vai diễn|phim truyền hình|phòng vé|doanh thu phim|dự án phim|sự nghiệp nghệ thuật|tác phẩm|film|movie/],
+  ["compare",/so sánh|đối chiếu|hai luồng|hai phía|trái chiều|khác biệt|trước và sau|\\bvs\\b|comparison|versus/],
+  ["chart",/biểu đồ|tăng trưởng|số liệu|phần trăm|doanh thu|thống kê|giảm mạnh|tăng vọt|chart|growth|statistics/],
+  ["map",/bản đồ|địa điểm|tọa độ|hành trình|di chuyển|quốc gia|thành phố|map|location|route/],
+  ["process",/quy trình|các bước|bước \d|hướng dẫn|thực hiện|quá trình|workflow|step by step/],
+  ["device",/điện thoại|máy tính|ứng dụng|màn hình|giao diện|thiết bị|cuộc gọi|tin nhắn|phone|device|smartphone/],
+  ["architecture",/tòa nhà|công trình|nhà máy|cầu|hạ tầng|kiến trúc|building|factory/],
+  ["network",/kết nối|liên lạc|mạng lưới|đường dây|truyền thông|internet|network|connection/],
+  ["profile",/nhân vật|con người|chân dung|người dân|lãnh đạo|diễn viên|nghệ sĩ|person|portrait|profile/]
+ ];
+ for(const [type,re] of semantic)if(re.test(raw))return type;
+ const explicit=String(p.type||"").toLowerCase();
+ const mapped={map:"map",chart:"chart",compare:"compare",process:"process",device:"device",timeline:"timeline",portrait:"profile",profile:"profile",architecture:"architecture",typography:"quote",editorial:"editorial",evidence:"press",network:"network",social:"social",stage:"stage",filmstrip:"filmstrip",press:"press"};
  if(mapped[explicit])return mapped[explicit];
- const raw=[p.subject,p.setting,s.visualKind,s.graphicType,s.visualConcept,s.visualPrompt,s.layout,s.title,s.text].filter(Boolean).join(" ").toLowerCase();
- const rules=[["compare",/so sánh|đối chiếu|chênh lệch|trước và sau|hai phía|\bvs\b|comparison|versus/],["chart",/biểu đồ|tăng trưởng|số liệu|phần trăm|doanh thu|thống kê|giảm mạnh|tăng vọt|chart|growth|statistics/],["timeline",/ngày \d|mốc thời gian|diễn biến|sau \d|trước đó|tiếp theo|timeline|chronology/],["map",/bản đồ|địa điểm|tọa độ|hành trình|di chuyển|quốc gia|thành phố|map|location|route/],["process",/quy trình|các bước|bước \d|hướng dẫn|thực hiện|quá trình|workflow|step by step/],["device",/điện thoại|máy tính|ứng dụng|màn hình|giao diện|thiết bị|cuộc gọi|tin nhắn|phone|device|smartphone/],["evidence",/tài liệu|văn bản|hồ sơ|bằng chứng|thông báo|công bố|báo cáo|document|evidence|report/],["network",/kết nối|liên lạc|mạng lưới|đường dây|truyền thông|internet|network|connection/],["profile",/nhân vật|con người|chân dung|người dân|lãnh đạo|diễn viên|person|portrait|profile/],["architecture",/tòa nhà|công trình|nhà máy|cầu|hạ tầng|kiến trúc|building|factory/],["quote",/phát biểu|trích dẫn|tuyên bố|câu hỏi|quote|statement/]];
- for(const [type,re] of rules)if(re.test(raw))return type;
+ const graphic=String(s.graphicType||"").toLowerCase();
+ if(mapped[graphic])return mapped[graphic];
  return "editorial";
 }
 function drawPill(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
@@ -114,7 +132,37 @@ function drawSceneVisual(ctx,s,p,th,w,h){
  const nodes=Array.isArray(plan.elements)?plan.elements.slice(0,5):[],labels=[...nodes.map(n=>n?.label||n?.detail||""),...(Array.isArray(s.overlays)?s.overlays:[])].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,4);
  const subject=String(plan.subject||s.visualConcept||s.visualPrompt||s.title||"").replace(/\s+/g," ").slice(0,110),pulse=.5+.5*Math.sin(p*2),drift=Math.sin(p*.6)*w*.012;
  ctx.save();ctx.translate(type==="map"?Math.sin(p*.3)*w*.012:Math.sin(p*.21)*w*.008,-Math.sin(p*.2)*h*.008);const camera=1+Math.min(.05,p*.008);ctx.translate(cx,h*.47);ctx.scale(camera,camera);ctx.translate(-cx,-h*.47);
- if(type==="chart"){
+ if(type==="social"){
+  const cards=[
+   {x:.12,y:.04,w:.72,h:.105,tilt:-.018,label:labels[0]||"Ý KIẾN ĐƯỢC CHIA SẺ"},
+   {x:.22,y:.17,w:.68,h:.105,tilt:.016,label:labels[1]||"PHẢN HỒI TRÁI CHIỀU"},
+   {x:.09,y:.30,w:.76,h:.105,tilt:-.012,label:labels[2]||"GÓC NHÌN CÔNG CHÚNG"}
+  ];
+  cards.forEach((card,i)=>{const yy=y+h*card.y+Math.sin(p*1.1+i)*5;ctx.save();ctx.translate(w*card.x,yy);ctx.rotate(card.tilt);drawPill(ctx,0,0,w*card.w,h*card.h,15,i===1?"#242033":"#172536",i===1?secondary:accent);ctx.fillStyle=i===1?secondary:accent;ctx.beginPath();ctx.arc(24,h*card.h/2,10+3*pulse,0,Math.PI*2);ctx.fill();ctx.fillStyle=white;ctx.textAlign="left";ctx.font="700 17px system-ui";wrapText(ctx,String(card.label).slice(0,55),47,h*card.h/2+6,w*card.w-65,21,2);ctx.restore()});
+  ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(cx,y+h*.26,w*(.22+.015*pulse),Math.PI*.08,Math.PI*.92);ctx.stroke();ctx.globalAlpha=1;
+ }else if(type==="press"){
+  const x=w*.12,yy=y+h*.015,bw=w*.76,bh=h*.31;drawPill(ctx,x,yy,bw,bh,7,"#eee9dc","#c5bda9");
+  ctx.fillStyle="#8f2634";ctx.fillRect(x+18,yy+17,bw-36,7);ctx.fillStyle="#252525";ctx.textAlign="left";ctx.font="900 16px system-ui";ctx.fillText((plan.kicker||"GÓC NHÌN TRUYỀN THÔNG").slice(0,32).toUpperCase(),x+20,yy+48);
+  ctx.font="900 25px Georgia";wrapText(ctx,(plan.subject||s.title||"").slice(0,100),x+20,yy+84,bw-40,30,3);
+  ctx.fillStyle="#777";for(let i=0;i<4;i++)ctx.fillRect(x+20,yy+177+i*17,bw*(.78-(i%3)*.1),4);
+  ctx.fillStyle="#8f2634";ctx.font="800 13px system-ui";ctx.fillText("TIN TỨC  /  PHÂN TÍCH",x+20,yy+bh-14);
+  const scan=x+20+((p*95)%(bw-50));ctx.fillStyle="#8f2634";ctx.globalAlpha=.25;ctx.fillRect(scan,yy+58,3,bh-90);ctx.globalAlpha=1;
+ }else if(type==="stage"){
+  const sx=cx,sy=y+h*.28;const glow=ctx.createRadialGradient(sx,sy,10,sx,sy,w*.45);glow.addColorStop(0,"#8c6b3c66");glow.addColorStop(1,"#11131800");ctx.fillStyle=glow;ctx.fillRect(w*.05,y,w*.9,h*.36);
+  ctx.fillStyle="#1b1b24";ctx.beginPath();ctx.moveTo(w*.08,y+h*.31);ctx.quadraticCurveTo(w*.18,y+h*.04,w*.28,y+h*.06);ctx.lineTo(w*.28,y+h*.31);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(w*.92,y+h*.31);ctx.quadraticCurveTo(w*.82,y+h*.04,w*.72,y+h*.06);ctx.lineTo(w*.72,y+h*.31);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#d8bd8a";ctx.beginPath();ctx.moveTo(cx,y+h*.04);ctx.lineTo(cx-w*.22,y+h*.3);ctx.lineTo(cx+w*.22,y+h*.3);ctx.closePath();ctx.globalAlpha=.13+.08*pulse;ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle="#0b0d12";ctx.beginPath();ctx.ellipse(cx,y+h*.28,w*.105,h*.09,0,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(cx-w*.105,y+h*.28,w*.21,h*.055);
+  ctx.fillStyle=accent;for(let i=0;i<9;i++){const xx=w*(.12+i*.095),yy=y+h*(.34+.012*Math.sin(p*2+i));ctx.beginPath();ctx.arc(xx,yy,3+(i%3),0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle=white;ctx.textAlign="center";ctx.font="800 19px system-ui";ctx.fillText((plan.kicker||"TRÊN SÂN KHẤU").slice(0,28),cx,y+h*.39);
+ }else if(type==="filmstrip"){
+  const count=3,gap=12,bw=(w*.76-gap*2)/3,x=w*.12,yy=y+h*.07,bh=h*.23;
+  for(let i=0;i<count;i++){const xx=x+i*(bw+gap),active=p>i*.85;drawPill(ctx,xx,yy+(active?-5:4),bw,bh,9,active?"#2c2530":"#141b27",active?accent:th.grid);ctx.fillStyle=accent;for(let k=0;k<5;k++){ctx.fillRect(xx+8+k*(bw-16)/5,yy+8,5,5);ctx.fillRect(xx+8+k*(bw-16)/5,yy+bh-14,5,5)}ctx.fillStyle=white;ctx.textAlign="center";ctx.font="700 14px system-ui";wrapText(ctx,String(labels[i]||["DẤU MỐC","VAI DIỄN","TÁC PHẨM"][i]).slice(0,30),xx+bw/2,yy+bh*.53,bw-14,18,2);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.strokeRect(xx+15,yy+25,bw-30,bh-48)}
+  ctx.fillStyle=accent;ctx.font="800 16px system-ui";ctx.textAlign="center";ctx.fillText((plan.kicker||"HÀNH TRÌNH NGHỆ THUẬT").slice(0,32),cx,yy+bh+30);
+ }else if(type==="editorial"){
+  const x=w*.12,yy=y+h*.055,bw=w*.76,bh=h*.25;drawPill(ctx,x,yy,bw,bh,22,"#172536",accent);
+  ctx.fillStyle=accent;ctx.fillRect(x+22,yy+22,7,bh-44);ctx.fillStyle=white;ctx.textAlign="left";ctx.font="800 24px system-ui";wrapText(ctx,(plan.kicker||"GÓC NHÌN").slice(0,35),x+44,yy+52,bw-80,30,2);
+  ctx.fillStyle=muted;ctx.font="600 16px system-ui";wrapText(ctx,(plan.subject||s.visualConcept||s.title||"").slice(0,130),x+44,yy+116,bw-82,23,4);
+ }else if(type==="chart"){
   const x=w*.14,gw=w*.72,gy=y+h*.06,gh=h*.22;ctx.strokeStyle=th.grid;ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,gy+i*gh/3);ctx.lineTo(x+gw,gy+i*gh/3);ctx.stroke()}
   const vals=[.8,.66,.49,.56,.23,.3,.08],pts=vals.map((v,i)=>[x+i*gw/(vals.length-1),gy+v*gh]);ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.lineTo(x+gw,gy+gh);ctx.lineTo(x,gy+gh);ctx.closePath();ctx.globalAlpha=.14;ctx.fillStyle=accent;ctx.fill();ctx.globalAlpha=1;
   ctx.beginPath();const count=Math.max(2,Math.min(pts.length,Math.floor(2+p*1.4)));pts.slice(0,count).forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.strokeStyle=accent;ctx.lineWidth=7;ctx.stroke();const q=pts[Math.min(pts.length-1,Math.floor(p*1.4)%pts.length)];ctx.beginPath();ctx.arc(q[0],q[1],12+6*pulse,0,Math.PI*2);ctx.fillStyle=white;ctx.fill();
