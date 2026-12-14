@@ -17,9 +17,15 @@
 </header>
 <main class="max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
  <section class="panel rounded-2xl p-4 space-y-3">
-  <div class="flex justify-between items-center gap-2"><div><b class="text-sm">Kết nối quản trị</b><p class="text-xs muted mt-1">Mã quản trị dùng để lưu và xóa Gemini Key.</p></div><span id="connStatus" class="status gray">Chưa kết nối</span></div>
-  <div class="flex gap-2"><input id="adminToken" type="password" class="field" placeholder="Nhập AI_MANAGER_ADMIN_TOKEN" autocomplete="off"><button id="connectBtn" class="btn primary shrink-0">Kết nối</button></div>
-  <details class="text-xs muted"><summary class="cursor-pointer">Chưa cấu hình mã quản trị?</summary><p class="mt-2">Tạo AI_MANAGER_ADMIN_TOKEN và AI_MANAGER_MASTER_KEY trong Supabase Edge Function Secrets. <a class="text-violet-300 underline" href="https://supabase.com/dashboard/project/tcdvwbqvtjfyskehhllm/functions/secrets" target="_blank" rel="noreferrer">Mở Supabase Secrets</a></p></details>
+  <div class="flex justify-between items-center gap-2"><div><b class="text-sm">Kết nối Gemini API</b><p class="text-xs muted mt-1">Dán API Key một lần. Hệ thống tự kiểm tra, lưu mã hóa và bật sử dụng.</p></div><span id="directStatus" class="status gray">Chưa kết nối</span></div>
+  <div class="flex gap-2"><input id="directKey" type="password" class="field" placeholder="Dán Gemini API Key vào đây" autocomplete="off"><button id="directConnect" class="btn primary shrink-0">Kết nối</button></div>
+  <p id="directMessage" class="text-xs muted">Key hợp lệ sẽ sẵn sàng dùng ngay. Nếu key đã tồn tại, hệ thống tự cập nhật bản ghi cũ.</p>
+  <details class="text-xs muted"><summary class="cursor-pointer">Quản lý danh sách key nâng cao</summary>
+   <div class="mt-3 space-y-2"><p>Chức năng xem, sửa và xóa danh sách vẫn được bảo vệ bằng mã quản trị.</p>
+    <div class="flex gap-2"><input id="adminToken" type="password" class="field" placeholder="Mã quản trị (chỉ cần khi quản lý)" autocomplete="off"><button id="connectBtn" class="btn shrink-0">Mở quản lý</button></div>
+    <p class="mt-2">Nếu mã quản trị chưa được cấu hình, cần thiết lập ở <a class="text-violet-300 underline" href="https://supabase.com/dashboard/project/tcdvwbqvtjfyskehhllm/functions/secrets" target="_blank" rel="noreferrer">Supabase Secrets</a>. Kết nối API thông thường không cần bước này.</p>
+   </div>
+  </details>
  </section>
  <section class="flex items-center justify-between gap-3">
   <div><div class="text-sm font-bold">Danh sách Gemini API Key</div><div id="summary" class="text-xs muted mt-1">Chưa tải dữ liệu</div></div>
@@ -65,6 +71,21 @@ function render(){
 }
 async function refresh(){const j=await api({action:"admin.list"});data={keys:j.keys||[],usage:j.usage||[]};$("connStatus").textContent="Đã kết nối";$("connStatus").className="status green";render()}
 async function saveKey(){const secret=$("newKey").value.trim(),label=$("keyLabel").value.trim()||"Gemini Key";if(!secret){toast("Nhập API Key trước.");return}const b=$("saveKey");b.disabled=true;b.textContent="Đang lưu và kiểm tra…";try{const old=editing?data.keys.find(k=>k.id===editing):null;const saved=await api({action:"admin.save",id:editing||undefined,providerId:"gemini",label,accountLabel:"",projectLabel:"",modelId:old?.model_id||"gemini-3.5-flash-lite",apiKey:secret,capabilities:["chat","writing","summary","translation","analysis","coding"],pricingTier:"free_daily",priority:editing?(old?.priority||100):data.keys.length+1});$("newKey").value="";editing=null;formOpen=false;await refresh();if(saved.duplicate){toast("Key đã tồn tại: đã cập nhật bản ghi cũ, không tạo bản sao.");}try{await api({action:"admin.test",id:saved.id});toast(saved.duplicate?"Đã kết nối lại key cũ thành công.":"Key hợp lệ. Đã chuyển sang trạng thái xanh.");}catch(e){toast("Key đã lưu/cập nhật nhưng kiểm tra thất bại: "+e.message)}await refresh()}catch(e){toast(e.message)}finally{if($("saveKey")){$("saveKey").disabled=false;$("saveKey").textContent="Lưu và kiểm tra key"}}}
+async function connectDirectKey(){
+ const key=$("directKey").value.trim();if(!key){toast("Dán Gemini API Key trước.");return}
+ const btn=$("directConnect");btn.disabled=true;btn.textContent="Đang kiểm tra…";
+ $("directStatus").textContent="Đang kiểm tra";$("directStatus").className="status gray";
+ try{
+  const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY},body:JSON.stringify({action:"key.connect",apiKey:key,label:"Gemini Key"})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"HTTP "+r.status);
+  $("directKey").value="";$("directStatus").textContent="Đã kết nối · Sẵn sàng";$("directStatus").className="status green";
+  $("directMessage").textContent=j.duplicate?"Key đã tồn tại: bản ghi cũ được cập nhật và kiểm tra thành công.":"API Key hợp lệ, đã lưu mã hóa và sẵn sàng sử dụng trong AutoMotion Studio.";
+  toast(j.message||"Đã kết nối Gemini API.");
+ }catch(e){$("directStatus").textContent="Kết nối thất bại";$("directStatus").className="status red";$("directMessage").textContent=e.message;toast(e.message)}
+ finally{btn.disabled=false;btn.textContent="Kết nối"}
+}
+$("directConnect").onclick=connectDirectKey;
+$("directKey").addEventListener("keydown",e=>{if(e.key==="Enter")connectDirectKey()});
 $("connectBtn").onclick=async()=>{try{sessionStorage.setItem(tokenKey,$("adminToken").value.trim());await refresh();toast("Đã kết nối Gemini API Manager.")}catch(e){$("connStatus").textContent="Kết nối thất bại";$("connStatus").className="status red";toast(e.message)}};
 $("refreshBtn").onclick=()=>refresh().catch(e=>toast(e.message));
 </script>
