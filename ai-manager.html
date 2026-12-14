@@ -17,26 +17,22 @@
 </header>
 <main class="max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
  <section class="panel rounded-2xl p-4 space-y-3">
-  <div class="flex justify-between items-center gap-2"><div><b class="text-sm">Kết nối Gemini API</b><p class="text-xs muted mt-1">Dán API Key một lần. Hệ thống tự kiểm tra, lưu mã hóa và bật sử dụng.</p></div><span id="directStatus" class="status gray">Chưa kết nối</span></div>
+  <div class="flex justify-between items-center gap-2"><div><b class="text-sm">Kết nối Gemini API</b><p class="text-xs muted mt-1">Dán API Key một lần. Hệ thống tự kiểm tra, lưu mã hóa và bật sử dụng.</p></div><span id="directStatus" class="status gray">Chưa liên kết thiết bị</span></div>
+  <input id="directLabel" class="field" placeholder="Tên tài khoản / key (không bắt buộc)" value="Gemini Key">
   <div class="flex gap-2"><input id="directKey" type="password" class="field" placeholder="Dán Gemini API Key vào đây" autocomplete="off"><button id="directConnect" class="btn primary shrink-0">Kết nối</button></div>
   <p id="directMessage" class="text-xs muted">Key hợp lệ sẽ sẵn sàng dùng ngay. Nếu key đã tồn tại, hệ thống tự cập nhật bản ghi cũ.</p>
-  <details class="text-xs muted"><summary class="cursor-pointer">Quản lý danh sách key nâng cao</summary>
-   <div class="mt-3 space-y-2"><p>Chức năng xem, sửa và xóa danh sách vẫn được bảo vệ bằng mã quản trị.</p>
-    <div class="flex gap-2"><input id="adminToken" type="password" class="field" placeholder="Mã quản trị (chỉ cần khi quản lý)" autocomplete="off"><button id="connectBtn" class="btn shrink-0">Mở quản lý</button></div>
-    <p class="mt-2">Nếu mã quản trị chưa được cấu hình, cần thiết lập ở <a class="text-violet-300 underline" href="https://supabase.com/dashboard/project/tcdvwbqvtjfyskehhllm/functions/secrets" target="_blank" rel="noreferrer">Supabase Secrets</a>. Kết nối API thông thường không cần bước này.</p>
-   </div>
-  </details>
+  <div class="text-xs muted" id="managerHint">Phiên quản lý được lưu riêng trên thiết bị này sau khi xác minh API Key đã kết nối. Không cần mã quản trị.</div>
  </section>
  <section class="flex items-center justify-between gap-3">
-  <div><div class="text-sm font-bold">Danh sách Gemini API Key</div><div id="summary" class="text-xs muted mt-1">Chưa tải dữ liệu</div></div>
+  <div><div class="text-sm font-bold">Danh sách Gemini API Key</div><div id="summary" class="text-xs muted mt-1">Đang chờ liên kết thiết bị</div></div>
   <button id="refreshBtn" class="btn">↻ Làm mới</button>
  </section>
  <section id="keyGrid" class="grid sm:grid-cols-2 gap-3">
-  <div class="panel rounded-2xl p-5 text-sm muted sm:col-span-2">Kết nối quản trị để xem các API Key.</div>
+  <div class="panel rounded-2xl p-5 text-sm muted sm:col-span-2">Dán API Key đã lưu trước đó một lần để liên kết thiết bị và tải danh sách hiện tại.</div>
  </section>
  <section class="panel rounded-2xl p-4 space-y-2">
   <div class="text-sm font-bold">Cách tự động luân phiên</div>
-  <p class="text-xs muted leading-5">Key xanh được ưu tiên sử dụng. Khi Gemini trả về hết quota (HTTP 429), key đó chuyển đỏ và hệ thống tự chuyển sang key xanh tiếp theo. Khi quota được khôi phục, key có thể được sử dụng lại. Key lỗi xác thực cũng chuyển đỏ cho đến khi mày sửa hoặc thay key.</p>
+  <p class="text-xs muted leading-5">Các key được luân phiên theo lượt sử dụng trong ngày (key ít được dùng hơn sẽ được chọn trước). Nếu một key hết quota hoặc lỗi xác thực, hệ thống tự bỏ qua key đó và thử key khả dụng tiếp theo. Trạng thái xanh/đỏ được cập nhật sau mỗi lần kiểm tra hoặc gọi API. Quota và giờ reset chỉ hiển thị khi nhà cung cấp thực sự trả dữ liệu.</p>
  </section>
 </main>
 <div id="toast" class="fixed bottom-4 left-4 right-4 mx-auto max-w-md hidden rounded-xl border border-white/15 bg-slate-900 p-3 text-sm shadow-2xl"></div>
@@ -45,48 +41,77 @@ const SUPABASE_URL="https://tcdvwbqvtjfyskehhllm.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_rNEnq0LtF2A4XUTiORjTAQ_D4lc_sNr";
 const ENDPOINT=SUPABASE_URL+"/functions/v1/ai-manager";
 const $=id=>document.getElementById(id);
-const tokenKey="automotion_ai_manager_admin_token";
+const sessionKey="automotion_ai_manager_device_session";
 let data={keys:[],usage:[]},editing=null,formOpen=false;
-$("adminToken").value=sessionStorage.getItem(tokenKey)||"";
+const managerSession=()=>localStorage.getItem(sessionKey)||"";
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.add("hidden"),4000)}
-async function api(body){const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"x-ai-manager-admin":$("adminToken").value.trim()},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"HTTP "+r.status);return j}
+async function api(body){const headers={"Content-Type":"application/json","apikey":PUBLISHABLE_KEY};if(managerSession())headers["x-ai-manager-session"]=managerSession();const r=await fetch(ENDPOINT,{method:"POST",headers,body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"HTTP "+r.status);return j}
 function state(k){if(!k.enabled||k.status==="disabled")return {label:"Đã tắt",cls:"gray"};if(k.status==="healthy")return {label:"Đang hoạt động",cls:"green"};if(k.status==="exhausted")return {label:"Hết quota",cls:"red"};if(k.status==="error")return {label:"Key không hợp lệ",cls:"red"};if(k.status==="limited")return {label:"Tạm giới hạn",cls:"red"};return {label:"Chưa kiểm tra",cls:"gray"}}
 function openForm(id=null){editing=id;formOpen=true;render();const input=$("newKey");if(input)input.focus()}
 function closeForm(){editing=null;formOpen=false;render()}
 function render(){
- const keys=data.keys||[];const healthy=keys.filter(k=>k.enabled&&k.status==="healthy").length;const exhausted=keys.filter(k=>k.status==="exhausted"||k.status==="error"||k.status==="limited").length;
- $("summary").textContent=keys.length+" key · "+healthy+" đang hoạt động · "+exhausted+" hết quota/lỗi";
- const cards=keys.map((k,i)=>{const st=state(k),u=data.usage.find(x=>x.api_key_id===k.id);const remain=k.provider_remaining_requests!=null?"Còn "+k.provider_remaining_requests+" lượt":k.daily_request_limit?Math.max(0,k.daily_request_limit-(u?.request_count||0))+"/"+k.daily_request_limit+" lượt/ngày":"Quota do Gemini quản lý";
- return '<article class="panel rounded-2xl p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div class="font-bold">Gemini Key '+String(i+1).padStart(2,"0")+'</div><span class="status '+st.cls+'">'+st.label+'</span></div><div class="rounded-xl bg-black/30 border border-white/10 p-3"><div class="text-xs muted">API KEY</div><div class="font-mono text-sm mt-1 tracking-wider">••••••••••••••••••••</div></div><div class="text-xs muted">'+esc(remain)+(k.provider_reset_at?' · Reset '+new Date(k.provider_reset_at).toLocaleString():'')+'</div>'+(k.last_error?'<div class="text-xs bad">'+esc(k.last_error)+'</div>':'')+'<div class="flex gap-2"><button class="btn flex-1" data-edit="'+k.id+'">Sửa</button><button class="btn flex-1 text-red-300" data-delete="'+k.id+'">Xóa</button></div></article>';
+ const keys=data.keys||[];
+ const healthy=keys.filter(k=>k.enabled&&k.status==="healthy").length;
+ const red=keys.filter(k=>["exhausted","error","limited"].includes(k.status)).length;
+ $("summary").textContent=keys.length+" key · "+healthy+" xanh · "+red+" đỏ/lỗi";
+ const cards=keys.map((k,i)=>{
+  const st=state(k),u=data.usage.find(x=>x.api_key_id===k.id);
+  const used=u?.request_count||0;
+  const remain=k.provider_remaining_requests!=null?"Nhà cung cấp báo còn "+k.provider_remaining_requests+" lượt": "Hôm nay đã dùng "+used+" lượt · quota Gemini không công bố số còn lại";
+  return '<article class="panel rounded-2xl p-4 space-y-3"><div class="flex items-center justify-between gap-2"><div class="font-bold">Gemini Key '+String(i+1).padStart(2,"0")+' <span class="text-xs muted">· Ưu tiên '+esc(k.priority)+'</span></div><span class="status '+st.cls+'">'+st.label+'</span></div><div class="rounded-xl bg-black/30 border border-white/10 p-3"><div class="text-xs muted">API KEY</div><div class="font-mono text-sm mt-1 tracking-wider">••••••••••••••••••••</div></div><div class="text-xs muted">'+esc(k.account_label||"Chưa ghi nhãn tài khoản")+' · '+esc(k.project_label||"Chưa ghi nhãn project")+'</div><div class="text-xs muted">'+esc(remain)+(k.provider_reset_at?' · Reset '+new Date(k.provider_reset_at).toLocaleString():'')+'</div>'+(k.last_error?'<div class="text-xs bad">'+esc(k.last_error)+'</div>':'')+'<div class="grid grid-cols-3 gap-2"><button class="btn" data-edit="'+k.id+'">Sửa</button><button class="btn" data-toggle="'+k.id+'" data-enabled="'+(!k.enabled)+'">'+(k.enabled?"Tắt":"Bật")+'</button><button class="btn text-red-300" data-delete="'+k.id+'">Xóa</button></div></article>';
  }).join("");
- const form=formOpen?'<article class="panel rounded-2xl p-4 space-y-3 sm:col-span-2"><div class="flex justify-between items-center"><b>'+(editing?"Thay API Key":"Thêm Gemini API Key")+'</b><button id="closeForm" class="btn">Đóng</button></div><input id="keyLabel" class="field" placeholder="Tên dễ nhớ (ví dụ: Gemini 01)" value="'+esc(editing?(keys.find(k=>k.id===editing)?.label||""):"")+'"><input id="newKey" type="password" class="field" placeholder="'+(editing?"Dán API Key mới để thay key cũ":"Dán Gemini API Key")+'" autocomplete="off"><p class="text-xs muted">Key được mã hóa trước khi lưu. Không thể xem lại key cũ; muốn sửa phải nhập key mới.</p><div class="flex gap-2"><button id="saveKey" class="btn primary flex-1">Lưu và kiểm tra key</button><button id="cancelForm" class="btn">Hủy</button></div></article>':'<button id="addKey" class="panel rounded-2xl p-5 min-h-36 border-dashed flex flex-col items-center justify-center gap-2 text-violet-200 hover:bg-violet-400/5"><span class="text-4xl leading-none">＋</span><b class="text-sm">Thêm Gemini API Key</b><span class="text-xs muted">Tạo thêm một ô quản lý mới</span></button>';
+ const current=editing?keys.find(k=>k.id===editing):null;
+ const form=formOpen?'<article class="panel rounded-2xl p-4 space-y-3 sm:col-span-2"><div class="flex justify-between items-center"><b>'+(editing?"Thay API Key":"Thêm Gemini API Key")+'</b><button id="closeForm" class="btn">Đóng</button></div><input id="keyLabel" class="field" placeholder="Tên dễ nhớ (Gemini 01)" value="'+esc(current?.label||"")+'"><input id="accountLabel" class="field" placeholder="Tên tài khoản Google (ghi chú)" value="'+esc(current?.account_label||"")+'"><input id="projectLabel" class="field" placeholder="Tên Google Cloud Project (ghi chú)" value="'+esc(current?.project_label||"")+'"><input id="modelId" class="field" placeholder="Gemini Model ID" value="'+esc(current?.model_id||"gemini-3.5-flash-lite")+'"><input id="keyPriority" type="number" min="1" class="field" placeholder="Ưu tiên (số nhỏ hơn = ưu tiên hơn)" value="'+esc(current?.priority??(keys.length+1))+'"><input id="newKey" type="password" class="field" placeholder="'+(editing?"Dán API Key mới để thay key cũ":"Dán Gemini API Key")+'" autocomplete="off"><p class="text-xs muted">Key được mã hóa khi lưu. Không thể xem lại key cũ; muốn thay phải nhập key mới. Tên tài khoản/project là nhãn quản lý do mày tự đặt.</p><div class="flex gap-2"><button id="saveKey" class="btn primary flex-1">Lưu và kiểm tra key</button><button id="cancelForm" class="btn">Hủy</button></div></article>':'<button id="addKey" class="panel rounded-2xl p-5 min-h-36 border-dashed flex flex-col items-center justify-center gap-2 text-violet-200 hover:bg-violet-400/5"><span class="text-4xl leading-none">＋</span><b class="text-sm">Thêm API Key mới</b><span class="text-xs muted">Kết nối thêm tài khoản / project Gemini</span></button>';
  $("keyGrid").innerHTML=cards+form;
  $("keyGrid").querySelector("#addKey")?.addEventListener("click",()=>openForm());
  $("keyGrid").querySelector("#closeForm")?.addEventListener("click",closeForm);
  $("keyGrid").querySelector("#cancelForm")?.addEventListener("click",closeForm);
  $("keyGrid").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openForm(b.dataset.edit));
  $("keyGrid").querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Xóa Gemini API Key này?"))return;try{await api({action:"admin.delete",id:b.dataset.delete});await refresh();toast("Đã xóa key.")}catch(e){toast(e.message)}});
+ $("keyGrid").querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{try{await api({action:"admin.toggle",id:b.dataset.toggle,enabled:b.dataset.enabled==="true"});await refresh();toast("Đã cập nhật trạng thái key.")}catch(e){toast(e.message)}});
  $("saveKey")?.addEventListener("click",saveKey);
 }
-async function refresh(){const j=await api({action:"admin.list"});data={keys:j.keys||[],usage:j.usage||[]};$("connStatus").textContent="Đã kết nối";$("connStatus").className="status green";render()}
-async function saveKey(){const secret=$("newKey").value.trim(),label=$("keyLabel").value.trim()||"Gemini Key";if(!secret){toast("Nhập API Key trước.");return}const b=$("saveKey");b.disabled=true;b.textContent="Đang lưu và kiểm tra…";try{const old=editing?data.keys.find(k=>k.id===editing):null;const saved=await api({action:"admin.save",id:editing||undefined,providerId:"gemini",label,accountLabel:"",projectLabel:"",modelId:old?.model_id||"gemini-3.5-flash-lite",apiKey:secret,capabilities:["chat","writing","summary","translation","analysis","coding"],pricingTier:"free_daily",priority:editing?(old?.priority||100):data.keys.length+1});$("newKey").value="";editing=null;formOpen=false;await refresh();if(saved.duplicate){toast("Key đã tồn tại: đã cập nhật bản ghi cũ, không tạo bản sao.");}try{await api({action:"admin.test",id:saved.id});toast(saved.duplicate?"Đã kết nối lại key cũ thành công.":"Key hợp lệ. Đã chuyển sang trạng thái xanh.");}catch(e){toast("Key đã lưu/cập nhật nhưng kiểm tra thất bại: "+e.message)}await refresh()}catch(e){toast(e.message)}finally{if($("saveKey")){$("saveKey").disabled=false;$("saveKey").textContent="Lưu và kiểm tra key"}}}
+async function saveKey(){
+ const secret=$("newKey").value.trim(),label=$("keyLabel").value.trim()||"Gemini Key";
+ if(!secret){toast("Nhập API Key trước.");return}
+ const b=$("saveKey");b.disabled=true;b.textContent="Đang lưu và kiểm tra…";
+ try{
+  const old=editing?data.keys.find(k=>k.id===editing):null;
+  const saved=await api({action:"admin.save",id:editing||undefined,providerId:"gemini",label,accountLabel:$("accountLabel").value.trim(),projectLabel:$("projectLabel").value.trim(),modelId:$("modelId").value.trim()||"gemini-3.5-flash-lite",apiKey:secret,capabilities:["chat","writing","summary","translation","analysis","coding"],pricingTier:"free_daily",priority:Math.max(1,Number($("keyPriority").value)||data.keys.length+1)});
+  $("newKey").value="";editing=null;formOpen=false;
+  await refresh();
+  try{await api({action:"admin.test",id:saved.id});toast(saved.duplicate?"Key trùng đã cập nhật và kiểm tra lại.":"Đã lưu và kiểm tra key thành công.")}catch(e){toast("Đã lưu key nhưng kiểm tra chưa đạt: "+e.message)}
+  await refresh();
+ }catch(e){toast(e.message)}
+ finally{if($("saveKey")){$("saveKey").disabled=false;$("saveKey").textContent="Lưu và kiểm tra key"}}
+}
 async function connectDirectKey(){
  const key=$("directKey").value.trim();if(!key){toast("Dán Gemini API Key trước.");return}
  const btn=$("directConnect");btn.disabled=true;btn.textContent="Đang kiểm tra…";
  $("directStatus").textContent="Đang kiểm tra";$("directStatus").className="status gray";
  try{
-  const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY},body:JSON.stringify({action:"key.connect",apiKey:key,label:"Gemini Key"})});
+  const headers={"Content-Type":"application/json","apikey":PUBLISHABLE_KEY};if(managerSession())headers["x-ai-manager-session"]=managerSession();
+  const r=await fetch(ENDPOINT,{method:"POST",headers,body:JSON.stringify({action:"key.connect",apiKey:key,label:$("directLabel").value.trim()||"Gemini Key",deviceLabel:"AutoMotion Studio device"})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"HTTP "+r.status);
-  $("directKey").value="";$("directStatus").textContent="Đã kết nối · Sẵn sàng";$("directStatus").className="status green";
-  $("directMessage").textContent=j.duplicate?"Key đã tồn tại: bản ghi cũ được cập nhật và kiểm tra thành công.":"API Key hợp lệ, đã lưu mã hóa và sẵn sàng sử dụng trong AutoMotion Studio.";
+  if(j.sessionToken)localStorage.setItem(sessionKey,j.sessionToken);
+  $("directKey").value="";
+  $("directStatus").textContent="Đã liên kết · Sẵn sàng";$("directStatus").className="status green";
+  $("directMessage").textContent=j.duplicate?"Key đã tồn tại: cập nhật bản ghi cũ, không tạo bản sao.":"API Key hợp lệ, đã lưu mã hóa và bật sử dụng.";
   toast(j.message||"Đã kết nối Gemini API.");
- }catch(e){$("directStatus").textContent="Kết nối thất bại";$("directStatus").className="status red";$("directMessage").textContent=e.message;toast(e.message)}
+  if(managerSession()){try{await refresh()}catch(e){$("managerHint").textContent="Key đã kết nối nhưng chưa tải được danh sách: "+e.message}}
+ }catch(e){$("directStatus").textContent="Cần xác minh / kết nối lỗi";$("directStatus").className="status red";$("directMessage").textContent=e.message;toast(e.message)}
  finally{btn.disabled=false;btn.textContent="Kết nối"}
 }
 $("directConnect").onclick=connectDirectKey;
 $("directKey").addEventListener("keydown",e=>{if(e.key==="Enter")connectDirectKey()});
-$("connectBtn").onclick=async()=>{try{sessionStorage.setItem(tokenKey,$("adminToken").value.trim());await refresh();toast("Đã kết nối Gemini API Manager.")}catch(e){$("connStatus").textContent="Kết nối thất bại";$("connStatus").className="status red";toast(e.message)}};
 $("refreshBtn").onclick=()=>refresh().catch(e=>toast(e.message));
+async function boot(){
+ if(managerSession()){
+  try{await refresh();$("directStatus").textContent="Thiết bị đã liên kết";$("directStatus").className="status green";$("managerHint").textContent="Phiên quản lý trên thiết bị này đang hoạt động."}
+  catch(e){localStorage.removeItem(sessionKey);$("directStatus").textContent="Phiên hết hạn";$("directStatus").className="status red";$("managerHint").textContent="Phiên quản lý hết hạn. Dán lại API Key đã lưu để liên kết thiết bị."}
+ }else{$("directStatus").textContent="Cần liên kết thiết bị";$("managerHint").textContent="Vì dữ liệu key đã tồn tại từ trước, hãy dán lại đúng API Key đã kết nối một lần để xác minh thiết bị. Sau đó danh sách sẽ tự hiện."}
+}
+boot();
 </script>
 </body></html>
