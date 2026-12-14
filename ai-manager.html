@@ -120,5 +120,7 @@ async function boot(){
  }else{$("directStatus").textContent="Cần liên kết thiết bị";$("managerHint").textContent="Vì dữ liệu key đã tồn tại từ trước, hãy dán lại đúng API Key đã kết nối một lần để xác minh thiết bị. Sau đó danh sách sẽ tự hiện."}
 }
 boot();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&managerSession())refresh().catch(()=>{})});
+setInterval(()=>{if(!document.hidden&&managerSession())refresh().catch(()=>{})},30000);
 </script>
 </body></html>
