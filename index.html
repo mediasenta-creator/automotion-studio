@@ -111,7 +111,7 @@ function drawPill(ctx,x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w
 function drawArrow(ctx,x1,y1,x2,y2,color){const a=Math.atan2(y2-y1,x2-x1);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-17*Math.cos(a-.55),y2-17*Math.sin(a-.55));ctx.lineTo(x2-17*Math.cos(a+.55),y2-17*Math.sin(a+.55));ctx.closePath();ctx.fill()}
 function drawSceneVisual(ctx,s,p,th,w,h){
  const plan=s.visualPlan||{},type=sceneVisualType(s),cx=w/2,y=h*.315,accent=validAiColor(plan.accent,th.accent),secondary=validAiColor(plan.secondary,th.muted),white=th.text,muted=th.muted;
- const nodes=Array.isArray(plan.elements)?plan.elements.slice(0,5):[],labels=(s.overlays?.length?s.overlays:nodes.map(n=>n?.label).filter(Boolean)).slice(0,4);
+ const nodes=Array.isArray(plan.elements)?plan.elements.slice(0,5):[],labels=[...nodes.map(n=>n?.label||n?.detail||""),...(Array.isArray(s.overlays)?s.overlays:[])].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,4);
  const subject=String(plan.subject||s.visualConcept||s.visualPrompt||s.title||"").replace(/\s+/g," ").slice(0,110),pulse=.5+.5*Math.sin(p*2),drift=Math.sin(p*.6)*w*.012;
  ctx.save();ctx.translate(type==="map"?Math.sin(p*.3)*w*.012:Math.sin(p*.21)*w*.008,-Math.sin(p*.2)*h*.008);const camera=1+Math.min(.05,p*.008);ctx.translate(cx,h*.47);ctx.scale(camera,camera);ctx.translate(-cx,-h*.47);
  if(type==="chart"){
