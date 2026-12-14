@@ -35,3 +35,6 @@ Whisper hiện dùng WebGPU + fp16 khi trình duyệt hỗ trợ; nếu khởi t
 ## Nhận dạng âm thanh tốc độ cao
 
 Whisper Tiny chạy cục bộ trên trình duyệt đã được thay bằng Groq Audio Transcriptions với model `whisper-large-v3-turbo`. Trình duyệt chuẩn hóa audio thành WAV mono 16 kHz, chia đoạn 60 giây và gửi tối đa 3 đoạn song song qua Edge Function `ai-manager`. Kết quả giữ timestamp từng đoạn để dùng cho storyboard. Cần thêm ít nhất một Groq API key trong AI Manager; hiện tại cơ sở dữ liệu AI Manager chưa có key Groq nào được bật. Không thể xác nhận tốc độ thực tế hoặc chạy thử end-to-end cho đến khi có key. Audio được gửi tới Groq để nhận dạng, thay vì xử lý hoàn toàn trên thiết bị.
+
+
+AI API Manager hỗ trợ nhập key hàng loạt và theo dõi quota còn lại khi provider trả quota headers. Xem [AI_API_MANAGER_SETUP.md](./AI_API_MANAGER_SETUP.md) để biết định dạng import.
