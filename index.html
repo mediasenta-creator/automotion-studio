@@ -102,13 +102,13 @@ function sceneVisualType(s){
  const p=s.visualPlan||{},raw=[p.subject,p.setting,p.kicker,s.visualKind,s.graphicType,s.visualConcept,s.visualPrompt,s.layout,s.title,s.text,s.narration].filter(Boolean).join(" ").toLowerCase();
  // Classify by what the narration is actually showing before accepting a generic AI label.
  const semantic=[
-  ["social",/dư luận|cộng đồng mạng|bình luận|tranh cãi|tranh luận|ý kiến trái chiều|phản ứng|ủng hộ|phản đối|netizen|social media|public reaction/],
   ["quote",/phát ngôn|tuyên bố|chia sẻ rằng|nói rằng|lời xin lỗi|lời đáp|trả lời|statement|quote/],
   ["timeline",/trước khi|sau khi|năm \d{4}|năm \d{2}|mối tình|hẹn hò|kết hôn|ly hôn|từng có|giai đoạn|chặng đường|diễn biến|timeline/],
   ["press",/báo chí|truyền thông|bài báo|tiêu đề|đưa tin|thông tin lan truyền|tin tức|công bố|hồ sơ|tài liệu|bằng chứng|press|headline/],
+  ["social",/dư luận|cộng đồng mạng|bình luận|tranh cãi|tranh luận|ý kiến trái chiều|phản ứng|ủng hộ|phản đối|netizen|social media|public reaction/],
   ["stage",/sân khấu|biểu diễn|gameshow|chương trình truyền hình|trường quay|khán giả|tiết mục|hài kịch|show diễn|performance/],
   ["filmstrip",/phim điện ảnh|bộ phim|vai diễn|phim truyền hình|phòng vé|doanh thu phim|dự án phim|sự nghiệp nghệ thuật|tác phẩm|film|movie/],
-  ["compare",/so sánh|đối chiếu|hai luồng|hai phía|trái chiều|khác biệt|trước và sau|\\bvs\\b|comparison|versus/],
+  ["compare",/so sánh|đối chiếu|hai luồng|hai phía|trái chiều|khác biệt|trước và sau|\bvs\b|comparison|versus/],
   ["chart",/biểu đồ|tăng trưởng|số liệu|phần trăm|doanh thu|thống kê|giảm mạnh|tăng vọt|chart|growth|statistics/],
   ["map",/bản đồ|địa điểm|tọa độ|hành trình|di chuyển|quốc gia|thành phố|map|location|route/],
   ["process",/quy trình|các bước|bước \d|hướng dẫn|thực hiện|quá trình|workflow|step by step/],
@@ -116,7 +116,6 @@ function sceneVisualType(s){
   ["architecture",/tòa nhà|công trình|nhà máy|cầu|hạ tầng|kiến trúc|building|factory/],
   ["network",/kết nối|liên lạc|mạng lưới|đường dây|truyền thông|internet|network|connection/],
   ["profile",/nhân vật|con người|chân dung|người dân|lãnh đạo|diễn viên|nghệ sĩ|person|portrait|profile/]
- ];
  for(const [type,re] of semantic)if(re.test(raw))return type;
  const explicit=String(p.type||"").toLowerCase();
  const mapped={map:"map",chart:"chart",compare:"compare",process:"process",device:"device",timeline:"timeline",portrait:"profile",profile:"profile",architecture:"architecture",typography:"quote",editorial:"editorial",evidence:"press",network:"network",social:"social",stage:"stage",filmstrip:"filmstrip",press:"press"};
