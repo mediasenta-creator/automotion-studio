@@ -50,6 +50,13 @@ async function api(body){const headers={"Content-Type":"application/json","apike
 function state(k){if(!k.enabled||k.status==="disabled")return {label:"Đã tắt",cls:"gray"};if(k.status==="healthy")return {label:"Đang hoạt động",cls:"green"};if(k.status==="exhausted")return {label:"Hết quota",cls:"red"};if(k.status==="error")return {label:"Key không hợp lệ",cls:"red"};if(k.status==="limited")return {label:"Tạm giới hạn",cls:"red"};return {label:"Chưa kiểm tra",cls:"gray"}}
 function openForm(id=null){editing=id;formOpen=true;render();const input=$("newKey");if(input)input.focus()}
 function closeForm(){editing=null;formOpen=false;render()}
+async function refresh(){
+ const j=await api({action:"admin.list"});
+ data={keys:j.keys||[],usage:j.usage||[]};
+ $("directStatus").textContent="Thiết bị đã liên kết";
+ $("directStatus").className="status green";
+ render();
+}
 function render(){
  const keys=data.keys||[];
  const healthy=keys.filter(k=>k.enabled&&k.status==="healthy").length;
